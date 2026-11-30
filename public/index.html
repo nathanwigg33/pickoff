@@ -374,7 +374,7 @@ async function renderAuth(app, mode = 'login') {
     catch { sessionStorage.removeItem('join'); }
   }
   app.innerHTML = `<main class="wrap" style="max-width:440px">
-    <div class="hero"><img src="/icon-512.png" alt=""><h1>Pick<span>off</span></h1><p>Pick every NFL game with your friends. Everyone's picks stay secret until each game is over.</p></div>
+    <div class="hero"><img src="/icon-512.png" alt=""><h1>Pick<span>off</span></h1><p>Pick every NFL game with your friends. Everyone's picks stay secret until each game locks.</p></div>
     <div class="rules"><div><b>1</b><span>point for picking the winner</span></div><div><b>0</b><span>for a wrong pick</span></div><div><b style="color:var(--gold)">10</b><span>if you call a tie</span></div></div>
     <div class="card sec">${inviteHtml}
       <div class="seg"><button class="${mode === 'login' ? 'on' : ''}" data-m="login">Sign in</button><button class="${mode === 'signup' ? 'on' : ''}" data-m="signup">Create account</button></div>
@@ -562,7 +562,7 @@ async function renderPicks(main, lg, key) {
     let banner;
     if (!total) banner = `<div class="banner"><div class="ic">${ICON.clock}</div><div><b>No games yet</b><div class="t">The schedule for this week isn't out yet. Check back later.</div></div></div>`;
     else if (!lockedNow) banner = `<div class="banner open"><div class="ic">${ICON.clock}</div><div style="flex:1;min-width:0"><b>${picked} of ${total} picked</b><div class="t">${openUnpicked ? `${openUnpicked} still open to pick. ` : ''}${nextLock ? `Next game closes ${fmtWhen(nextLock)}` : 'Kickoff times not set yet'}</div><div class="progress"><i style="width:${total ? picked / total * 100 : 0}%"></i></div></div>${nextLock ? `<div class="cd" id="cd">${countdown(nextLock - Date.now())}</div>` : ''}</div>`;
-    else if (!w.final) banner = `<div class="banner lock"><div class="ic">${ICON.lock}</div><div><b>Picks are locked · you picked ${picked} of ${total}</b><div class="t">Everyone's picks for a game show up on Results as soon as it ends. Your points so far: <b style="display:inline;color:var(--text)">${d.myPoints}</b></div></div></div>`;
+    else if (!w.final) banner = `<div class="banner lock"><div class="ic">${ICON.lock}</div><div><b>Picks are locked · you picked ${picked} of ${total}</b><div class="t">Everyone's picks are on the Results tab. Your points so far: <b style="display:inline;color:var(--text)">${d.myPoints}</b></div></div></div>`;
     else banner = `<div class="banner done"><div class="ic">${ICON.check}</div><div style="flex:1"><b>Week final · you scored ${d.myPoints} point${d.myPoints === 1 ? '' : 's'}</b><div class="t">See how everyone did on the Results tab.</div></div><a class="btn sm" href="#/l/${lg.id}/results/${w.key}">Results</a></div>`;
     const counted = d.league && !d.league.counted ? `<p class="small muted" style="margin:-4px 2px 12px">This week is before ${esc(lg.name)} started, so it doesn't count toward the standings.</p>` : '';
     const split = d.league?.split || {};
@@ -624,7 +624,7 @@ async function renderResults(main, lg, key) {
   resultsPoll(lg, w, d.games);
   if (!L.anyDone) {
     const total = d.games.length;
-    html += `<div class="banner lock"><div class="ic">${ICON.lock}</div><div><b>No games are final yet</b><div class="t">${w.locked ? 'All picks are locked.' : 'Each game closes 4 hours before kickoff.'} As soon as a game ends, everyone's pick for it shows up here and the leaderboard updates.</div></div></div>`;
+    html += `<div class="banner lock"><div class="ic">${ICON.lock}</div><div><b>No games are locked yet</b><div class="t">Each game locks 4 hours before kickoff. Once it does, everyone's pick for it shows up here. Points count when the game ends.</div></div></div>`;
     html += `<section class="sec"><h2>Who's in</h2><div class="card" style="padding:4px 16px">${L.players.map(p => {
       const st = p.picked >= total ? `<span class="status ok">✓ All ${total} picked</span>` : p.picked ? `<span class="status part">${p.picked} of ${total}</span>` : `<span class="status none">${w.locked ? 'No picks' : 'Not yet'}</span>`;
       return `<div class="mem"><div class="av">${esc(initials(p.display))}</div><div class="nm"><b>${esc(p.display)}</b>${p.id === S.me.id ? '<span class="you">You</span>' : ''}</div>${st}</div>`;
@@ -636,7 +636,7 @@ async function renderResults(main, lg, key) {
   const P = L.players;
   if (!L.reveal) {
     const live = d.games.filter(g => g.state === 'in').length;
-    html += `<div class="banner open"><div class="ic">${ICON.clock}</div><div><b>${L.doneCount} of ${d.games.length} games final${live ? ` · ${live} live now` : ''}</b><div class="t">Picks show up for each game as soon as it ends. Picks for games still to finish stay hidden. This page updates on its own.</div></div></div>`;
+    html += `<div class="banner open"><div class="ic">${ICON.clock}</div><div><b>${L.shownCount} of ${d.games.length} games locked · ${L.doneCount} final${live ? ` · ${live} live now` : ''}</b><div class="t">Everyone's picks show up for each game once it locks (4 hours before kickoff), and points count when it ends. This page updates on its own.</div></div></div>`;
   }
   html += `<section class="sec"><h2>${L.reveal ? 'Week leaderboard' : 'Leaderboard so far'}</h2><div class="card" style="padding:4px 8px"><table class="tbl"><thead><tr><th></th><th>Player</th><th class="n">Right</th><th class="n">Pts</th></tr></thead><tbody>${P.map(p =>
     `<tr class="${p.id === S.me.id ? 'me' : ''} ${p.rank === 1 && p.points > 0 ? 'medal1' : ''}"><td class="rk">${L.reveal && p.rank === 1 && p.points > 0 ? '🏆' : p.rank}</td><td><b>${esc(p.display)}</b>${p.id === S.me.id ? '<span class="you">You</span>' : ''}${p.picked ? '' : '<div class="small muted">No picks</div>'}</td><td class="n">${p.correct}–${p.wrong}</td><td class="n pts">${p.points}</td></tr>`).join('')}</tbody></table></div></section>`;
@@ -656,9 +656,9 @@ async function renderResults(main, lg, key) {
     return `<td class="c ${cls}" title="${cls === 'no' ? 'Wrong' : 'Right'}">${esc(ab)}${cls === 'no' ? '' : ' ✓'}</td>`;
   };
   html += `<section class="sec"><h2>Everyone's picks</h2><div class="sheet"><table><thead><tr><th class="g">Game</th>${P.map(p => `<th>${esc(p.display.split(' ')[0])}</th>`).join('')}</tr></thead><tbody>
-    ${d.games.map(g => `<tr><td class="g">${esc(g.away.abbr)} ${g.state !== 'pre' ? g.away.score ?? '' : ''} @ ${esc(g.home.abbr)} ${g.state !== 'pre' ? g.home.score ?? '' : ''}<small>${g.completed ? (g.winner === 'TIE' ? 'Tie' : (g.winner === g.home.id ? g.home.abbr : g.away.abbr) + ' won') : g.state === 'in' ? `<span style="color:#ff8a8a">● ${esc(g.detail || 'Live')}</span>` : g.state === 'pre' ? fmtWhen(g.kickoff) : esc(g.detail || '')}</small></td>${g.state === 'post' ? P.map(p => cell(p, g)).join('') : `<td colspan="${P.length}" class="c none" style="font-family:var(--sans);font-weight:500;font-size:12.5px;text-align:left">🔒 Hidden until final</td>`}</tr>`).join('')}
+    ${d.games.map(g => `<tr><td class="g">${esc(g.away.abbr)} ${g.state !== 'pre' ? g.away.score ?? '' : ''} @ ${esc(g.home.abbr)} ${g.state !== 'pre' ? g.home.score ?? '' : ''}<small>${g.completed ? (g.winner === 'TIE' ? 'Tie' : (g.winner === g.home.id ? g.home.abbr : g.away.abbr) + ' won') : g.state === 'in' ? `<span style="color:#ff8a8a">● ${esc(g.detail || 'Live')}</span>` : g.state === 'pre' ? fmtWhen(g.kickoff) : esc(g.detail || '')}</small></td>${g.locked ? P.map(p => cell(p, g)).join('') : `<td colspan="${P.length}" class="c none" style="font-family:var(--sans);font-weight:500;font-size:12.5px;text-align:left">🔒 Shows ${g.locksAt ? new Date(g.locksAt).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'when it locks'}</td>`}</tr>`).join('')}
     <tr class="tot"><td class="g">Points</td>${P.map(p => `<td>${p.points}</td>`).join('')}</tr></tbody></table></div>
-    <p class="small muted">✓ = right pick. Swipe sideways if your league has lots of players.</p></section>`;
+    <p class="small muted">✓ = right pick. Picks in gray are for games that haven't finished. Swipe sideways if your league has lots of players.</p></section>`;
   main.innerHTML = html;
 }
 // Keep Results fresh while games are being played.
@@ -666,8 +666,9 @@ function resultsPoll(lg, w, games) {
   if (w.final) return;
   const soon = games.some(g => g.state === 'in' || (g.state === 'pre' && g.kickoff - Date.now() < 30 * 60000) || (g.state === 'post' && !g.completed));
   const today = games.some(g => g.state === 'pre' && g.kickoff - Date.now() < 12 * 3600000);
-  if (!soon && !today) return;
-  S.poll = setInterval(() => { if (!document.hidden && route().tab === 'results') render(); }, soon ? 60000 : 5 * 60000);
+  const lockingSoon = games.some(g => !g.locked && g.locksAt && g.locksAt - Date.now() < 30 * 60000);
+  if (!soon && !today && !lockingSoon) return;
+  S.poll = setInterval(() => { if (!document.hidden && route().tab === 'results') render(); }, soon || lockingSoon ? 60000 : 5 * 60000);
 }
 
 // ---------- standings ----------
@@ -808,7 +809,7 @@ async function renderLeague(main, lg) {
       <li>Pick the winner of every game each week, or pick a <b>tie</b>.</li>
       <li>Right winner: <b>1 point</b>. Wrong: <b>0</b>. Picked a tie and it ties: <b style="color:var(--gold)">10 points</b>.</li>
       <li>You can pick each game until <b>4 hours before it kicks off</b>. After that it's locked. No pick = 0.</li>
-      <li>Nobody can see anyone else's pick for a game until <b>that game is over</b>. Then it shows up on Results and the points count right away.</li>
+      <li>Nobody can see anyone else's pick for a game until <b>it locks</b>, 4 hours before kickoff. Then everyone's pick shows up on Results, and the points count as soon as the game ends.</li>
       <li>Weekly winner has the most points that week. The season champion has the most points after the Super Bowl.</li>
       <li>Your picks count in every league you're in.</li></ul></div></section>
     ${L.isOwner ? `<section class="sec"><h2>Points from earlier</h2><form class="card stack" id="cy">

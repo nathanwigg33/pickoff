@@ -4,8 +4,7 @@
 //
 // Rules: pick the winner of every game (or a tie). Right winner = 1 point, wrong = 0,
 // picked a tie and the game ties = 10 points. Each game's pick locks 4 hours before that
-// game kicks off. Other players' picks stay hidden until that game is final, then they're revealed
-// and the points count toward the standings right away.
+// game kicks off. Other players' picks for a game are revealed once it locks; points count as soon as it's final.
 
 const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl';
 const ESPN_STATS = 'https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/statistics/byteam';
@@ -719,10 +718,12 @@ async function api(req, env, url) {
         const all = (await env.DB.prepare(`SELECT p.user_id, p.game_id, p.pick FROM picks p JOIN members m ON m.user_id=p.user_id AND m.league_id=? WHERE p.week_key=?`).bind(league.id, key).all()).results;
         const by = {}; all.forEach(p => (by[p.user_id] ||= {})[p.game_id] = p.pick);
         const counted = meta.idx >= league.start_idx && meta.season === league.season;
-        // A game's picks are revealed once that game is over ('post' also covers postponed/cancelled games).
-        const done = new Set(games.filter(g => g.state === 'post').map(g => g.id));
+        // A game's picks are revealed to the league once that game locks (4 hours before kickoff, or once it starts).
+        // Points only count once the game is final.
+        const done = new Set(games.filter(g => gameLocked(g)).map(g => g.id));
         const anyDone = done.size > 0;
-        out.league = { id: league.id, name: league.name, counted, reveal: final, anyDone, doneCount: done.size };
+        out.league = { id: league.id, name: league.name, counted, reveal: final, anyDone, shownCount: done.size,
+          doneCount: games.filter(g => g.state === 'post').length };
         out.league.players = members.map(x => {
           const p = by[x.id] || {};
           const o = { id: x.id, display: x.display, picked: Object.keys(p).length };
