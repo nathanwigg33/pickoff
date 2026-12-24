@@ -568,7 +568,7 @@ async function renderPicks(main, lg, key) {
     const split = d.league?.split || {};
     main.innerHTML = weekBar(lg, w, 'picks') + banner + counted +
       groupByDay(d.games).map(gr => `<div class="day">${esc(gr.d)}</div>` + gr.games.map(g => gameCard(g, d.myPicks[g.id], isGameLocked(g), split[g.id])).join('')).join('') +
-      (total && !lockedNow ? `<p class="small muted" style="text-align:center;margin:18px 0">Picks save as you tap. Tap a pick again to clear it.<br>Each game closes 4 hours before kickoff.${d.games.some(g => g.oddsProvider) ? `<br>Lines from ${esc(d.games.find(g => g.oddsProvider).oddsProvider)}, refreshed every few minutes.` : ''}</p>` : '');
+      (total && !lockedNow ? `<p class="small muted" style="text-align:center;margin:18px 0">Picks save as you tap. Tap a pick again to clear it.<br>Each game closes 2 hours before kickoff.${d.games.some(g => g.oddsProvider) ? `<br>Lines from ${esc(d.games.find(g => g.oddsProvider).oddsProvider)}, refreshed every few minutes.` : ''}</p>` : '');
   };
   draw();
   main.onclick = async e => {
@@ -624,7 +624,7 @@ async function renderResults(main, lg, key) {
   resultsPoll(lg, w, d.games);
   if (!L.anyDone) {
     const total = d.games.length;
-    html += `<div class="banner lock"><div class="ic">${ICON.lock}</div><div><b>No games are locked yet</b><div class="t">Each game locks 4 hours before kickoff. Once it does, everyone's pick for it shows up here. Points count when the game ends.</div></div></div>`;
+    html += `<div class="banner lock"><div class="ic">${ICON.lock}</div><div><b>No games are locked yet</b><div class="t">Each game locks 2 hours before kickoff. Once it does, everyone's pick for it shows up here. Points count when the game ends.</div></div></div>`;
     html += `<section class="sec"><h2>Who's in</h2><div class="card" style="padding:4px 16px">${L.players.map(p => {
       const st = p.picked >= total ? `<span class="status ok">✓ All ${total} picked</span>` : p.picked ? `<span class="status part">${p.picked} of ${total}</span>` : `<span class="status none">${w.locked ? 'No picks' : 'Not yet'}</span>`;
       return `<div class="mem"><div class="av">${esc(initials(p.display))}</div><div class="nm"><b>${esc(p.display)}</b>${p.id === S.me.id ? '<span class="you">You</span>' : ''}</div>${st}</div>`;
@@ -636,7 +636,7 @@ async function renderResults(main, lg, key) {
   const P = L.players;
   if (!L.reveal) {
     const live = d.games.filter(g => g.state === 'in').length;
-    html += `<div class="banner open"><div class="ic">${ICON.clock}</div><div><b>${L.shownCount} of ${d.games.length} games locked · ${L.doneCount} final${live ? ` · ${live} live now` : ''}</b><div class="t">Everyone's picks show up for each game once it locks (4 hours before kickoff), and points count when it ends. This page updates on its own.</div></div></div>`;
+    html += `<div class="banner open"><div class="ic">${ICON.clock}</div><div><b>${L.shownCount} of ${d.games.length} games locked · ${L.doneCount} final${live ? ` · ${live} live now` : ''}</b><div class="t">Everyone's picks show up for each game once it locks (2 hours before kickoff), and points count when it ends. This page updates on its own.</div></div></div>`;
   }
   html += `<section class="sec"><h2>${L.reveal ? 'Week leaderboard' : 'Leaderboard so far'}</h2><div class="card" style="padding:4px 8px"><table class="tbl"><thead><tr><th></th><th>Player</th><th class="n">Right</th><th class="n">Pts</th></tr></thead><tbody>${P.map(p =>
     `<tr class="${p.id === S.me.id ? 'me' : ''} ${p.rank === 1 && p.points > 0 ? 'medal1' : ''}"><td class="rk">${L.reveal && p.rank === 1 && p.points > 0 ? '🏆' : p.rank}</td><td><b>${esc(p.display)}</b>${p.id === S.me.id ? '<span class="you">You</span>' : ''}${p.picked ? '' : '<div class="small muted">No picks</div>'}</td><td class="n">${p.correct}–${p.wrong}</td><td class="n pts">${p.points}</td></tr>`).join('')}</tbody></table></div></section>`;
@@ -808,8 +808,8 @@ async function renderLeague(main, lg) {
     <section class="sec"><h2>How scoring works</h2><div class="card small"><ul class="rl" style="margin:0">
       <li>Pick the winner of every game each week, or pick a <b>tie</b>.</li>
       <li>Right winner: <b>1 point</b>. Wrong: <b>0</b>. Picked a tie and it ties: <b style="color:var(--gold)">10 points</b>.</li>
-      <li>You can pick each game until <b>4 hours before it kicks off</b>. After that it's locked. No pick = 0.</li>
-      <li>Nobody can see anyone else's pick for a game until <b>it locks</b>, 4 hours before kickoff. Then everyone's pick shows up on Results, and the points count as soon as the game ends.</li>
+      <li>You can pick each game until <b>2 hours before it kicks off</b>. After that it's locked. No pick = 0.</li>
+      <li>Nobody can see anyone else's pick for a game until <b>it locks</b>, 2 hours before kickoff. Then everyone's pick shows up on Results, and the points count as soon as the game ends.</li>
       <li>Weekly winner has the most points that week. The season champion has the most points after the Super Bowl.</li>
       <li>Your picks count in every league you're in.</li></ul></div></section>
     ${L.isOwner ? `<section class="sec"><h2>Points from earlier</h2><form class="card stack" id="cy">
